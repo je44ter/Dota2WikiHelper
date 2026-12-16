@@ -120,7 +120,7 @@ private fun BloodseekerDetail(entry: Entry) {
     ) {
         item {
             AsyncImage(
-                model = "https://dota2.fandom.com/wiki/Special:FilePath/Bloodseeker_model.png",
+                model = "https://dota2.fandom.com/wiki/Special:FilePath/Bloodseeker_icon.png",
                 contentDescription = "Bloodseeker",
                 modifier = Modifier.fillMaxWidth().height(190.dp).background(Panel, RoundedCornerShape(16.dp)),
                 contentScale = ContentScale.Fit
@@ -189,8 +189,8 @@ private fun BloodseekerDetail(entry: Entry) {
                     listOf(
                         "25 уровень" to "+15% к максимальной скорости передвижения от Thirst  |  +3 сек. безмолвия от Blood Rite",
                         "20 уровень" to "+15 к ловкости  |  +400 к дальности применения Rupture",
-                        "15 уровень" to "+100 к урону Blood Rite",
-                        "10 уровень" to "−0,7% потери максимального здоровья от Bloodrage  |  +30 к скорости атаки от Bloodrage  |  +200 к здоровью"
+                        "15 уровень" to "+100 к урону Blood Rite  |  −0,7% потери максимального здоровья от Bloodrage",
+                        "10 уровень" to "+30 к скорости атаки от Bloodrage  |  +200 к здоровью"
                     ).forEach { (level, talent) ->
                         Card(Modifier.fillMaxWidth().padding(top = 8.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                             Column(Modifier.padding(12.dp)) {
@@ -252,8 +252,10 @@ private fun DotaApp() {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text("← Назад к списку", color = Accent, modifier = Modifier.clickable { selected = null })
                     }
-                    if (selected!!.name == "Bloodseeker") BloodseekerDetail(selected!!)
-                    else GenericDetail(selected!!)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (selected!!.name == "Bloodseeker") BloodseekerDetail(selected!!)
+                        else GenericDetail(selected!!)
+                    }
                 } else if (tab == "Главная") {
                     Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Добро пожаловать", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
