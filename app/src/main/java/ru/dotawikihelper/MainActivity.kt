@@ -55,19 +55,19 @@ private val bloodseekerAbilities = listOf(
 )
 
 private val heroes = listOf(
-    Entry("Anti-Mage", "Антимаг · Carry", "Герои", "Мобильный керри, который эффективно сражается против героев, зависящих от маны.", wikiImage("Anti-Mage_icon.png")),
-    Entry("Axe", "Акс · Initiator", "Герои", "Инициатор ближнего боя с мощными способностями контроля.", wikiImage("Axe_icon.png")),
-    Entry("Bloodseeker", "Кровопускатель · Carry / Ganker", "Герои", "Ловкий охотник, который чувствует раненых врагов и наказывает противников за передвижение под Rupture.", wikiImage("Bloodseeker_icon.png")),
-    Entry("Crystal Maiden", "Хрустальная дева · Support", "Герои", "Поддержка с замедлением, обездвиживанием и восстановлением маны.", wikiImage("Crystal_Maiden_icon.png")),
-    Entry("Juggernaut", "Юрнеро · Carry", "Герои", "Керри с лечением, неуязвимостью во время Blade Fury и сильным ультимейтом.", wikiImage("Juggernaut_icon.png")),
-    Entry("Pudge", "Пудж · Roamer", "Герои", "Герой с Meat Hook, способный начинать сражения и ловить противников.", wikiImage("Pudge_icon.png")),
-    Entry("Invoker", "Инвокер · Mid", "Герои", "Сложный маг, комбинирующий способности Quas, Wex и Exort.", wikiImage("Invoker_icon.png"))
+    Entry("Anti-Mage", "Carry", "Герои", "Мобильный керри, который эффективно сражается против героев, зависящих от маны.", wikiImage("Anti-Mage_icon.png")),
+    Entry("Axe", "Initiator", "Герои", "Инициатор ближнего боя с мощными способностями контроля.", wikiImage("Axe_icon.png")),
+    Entry("Bloodseeker", "Carry / Ganker", "Герои", "Ловкий охотник, который чувствует раненых врагов и наказывает противников за передвижение под Rupture.", wikiImage("https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bloodseeker.png")),
+    Entry("Crystal Maiden", "Support", "Герои", "Поддержка с замедлением, обездвиживанием и восстановлением маны.", wikiImage("Crystal_Maiden_icon.png")),
+    Entry("Juggernaut", "Carry", "Герои", "Керри с лечением, неуязвимостью во время Blade Fury и сильным ультимейтом.", wikiImage("Juggernaut_icon.png")),
+    Entry("Pudge", "Roamer", "Герои", "Герой с Meat Hook, способный начинать сражения и ловить противников.", wikiImage("Pudge_icon.png")),
+    Entry("Invoker", "Mid", "Герои", "Сложный маг, комбинирующий способности Quas, Wex и Exort.", wikiImage("Invoker_icon.png"))
 )
 private val gameItems = listOf(
-    Entry("Blink Dagger", "Кинжал · Активный предмет", "Предметы", "Позволяет мгновенно переместиться на короткое расстояние."),
-    Entry("Black King Bar", "БКБ · Активный предмет", "Предметы", "Даёт временную защиту от большинства эффектов контроля и магии."),
-    Entry("Aghanim's Scepter", "Аганим · Улучшение", "Предметы", "Улучшает способности многих героев."),
-    Entry("Force Staff", "Посох · Активный предмет", "Предметы", "Перемещает выбранного героя вперёд.")
+    Entry("Blink Dagger", "Active · Mobility", "Предметы", "Позволяет мгновенно переместиться на короткое расстояние."),
+    Entry("Black King Bar", "Active · Defense", "Предметы", "Даёт временную защиту от большинства эффектов контроля и магии."),
+    Entry("Aghanim's Scepter", "Upgrade", "Предметы", "Улучшает способности многих героев."),
+    Entry("Force Staff", "Active · Utility", "Предметы", "Перемещает выбранного героя вперёд.")
 )
 private val cosmetics = listOf(
     Entry("Manifold Paradox", "Arcana · Phantom Assassin", "Косметика", "Аркана Phantom Assassin. Косметический предмет, изменяющий внешний вид героя."),
@@ -111,6 +111,20 @@ private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier
 }
 
 @Composable
+private fun DifficultyTile(level: Int, modifier: Modifier = Modifier) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Сложность", color = Muted, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(3) { index ->
+                    Text(if (index < level) "◆" else "◇", color = if (index < level) Accent else Muted, fontSize = 14.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun BloodseekerDetail(entry: Entry) {
     var section by remember { mutableStateOf("Обзор") }
     LazyColumn(
@@ -128,11 +142,11 @@ private fun BloodseekerDetail(entry: Entry) {
             Spacer(Modifier.height(12.dp))
             Text("ГЕРОЙ · ЛОВКОСТЬ", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Text("Bloodseeker", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Кровопускатель · Carry · Ganker", color = Muted)
+            Text("Carry · Ganker", color = Muted)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InfoTile("Атака", "Ближняя", Modifier.weight(1f))
-                InfoTile("Сложность", "Средняя", Modifier.weight(1f))
+                DifficultyTile(2, Modifier.weight(1f))
                 InfoTile("Скорость", "290", Modifier.weight(1f))
             }
         }
