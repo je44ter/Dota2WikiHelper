@@ -17,24 +17,35 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 
 private val Bg = Color(0xFF101316)
 private val Panel = Color(0xFF1B2228)
 private val Accent = Color(0xFFC65B35)
 private val Muted = Color(0xFF9AA5AE)
 
-private data class Entry(val name: String, val subtitle: String, val category: String, val description: String)
+private data class Entry(
+    val name: String,
+    val subtitle: String,
+    val category: String,
+    val description: String,
+    val imageUrl: String? = null
+)
+
+private fun wikiImage(fileName: String) =
+    "https://dota2.fandom.com/wiki/Special:FilePath/$fileName"
 
 private val heroes = listOf(
-    Entry("Anti-Mage", "Антимаг · Carry", "Герои", "Мобильный керри, который эффективно сражается против героев, зависящих от маны."),
-    Entry("Axe", "Акс · Initiator", "Герои", "Инициатор ближнего боя с мощными способностями контроля."),
-    Entry("Crystal Maiden", "Хрустальная дева · Support", "Герои", "Поддержка с замедлением, обездвиживанием и восстановлением маны."),
-    Entry("Juggernaut", "Юрнеро · Carry", "Герои", "Керри с лечением, неуязвимостью во время Blade Fury и сильным ультимейтом."),
-    Entry("Pudge", "Пудж · Roamer", "Герои", "Герой с Meat Hook, способный начинать сражения и ловить противников."),
-    Entry("Invoker", "Инвокер · Mid", "Герои", "Сложный маг, комбинирующий способности Quas, Wex и Exort.")
+    Entry("Anti-Mage", "Антимаг · Carry", "Герои", "Мобильный керри, который эффективно сражается против героев, зависящих от маны.", wikiImage("Anti-Mage_icon.png")),
+    Entry("Axe", "Акс · Initiator", "Герои", "Инициатор ближнего боя с мощными способностями контроля.", wikiImage("Axe_icon.png")),
+    Entry("Crystal Maiden", "Хрустальная дева · Support", "Герои", "Поддержка с замедлением, обездвиживанием и восстановлением маны.", wikiImage("Crystal_Maiden_icon.png")),
+    Entry("Juggernaut", "Юрнеро · Carry", "Герои", "Керри с лечением, неуязвимостью во время Blade Fury и сильным ультимейтом.", wikiImage("Juggernaut_icon.png")),
+    Entry("Pudge", "Пудж · Roamer", "Герои", "Герой с Meat Hook, способный начинать сражения и ловить противников.", wikiImage("Pudge_icon.png")),
+    Entry("Invoker", "Инвокер · Mid", "Герои", "Сложный маг, комбинирующий способности Quas, Wex и Exort.", wikiImage("Invoker_icon.png"))
 )
 private val gameItems = listOf(
     Entry("Blink Dagger", "Кинжал · Активный предмет", "Предметы", "Позволяет мгновенно переместиться на короткое расстояние."),
@@ -54,6 +65,25 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { DotaApp() }
+    }
+}
+
+@Composable
+private fun EntryArtwork(entry: Entry, modifier: Modifier = Modifier) {
+    if (entry.imageUrl != null) {
+        AsyncImage(
+            model = entry.imageUrl,
+            contentDescription = entry.name,
+            modifier = modifier.background(Color(0xFF303A41), RoundedCornerShape(10.dp)),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Box(
+            modifier = modifier.background(Color(0xFF303A41), RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(entry.name.take(1), color = Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -86,13 +116,15 @@ private fun DotaApp() {
                         Text("← Назад", color = Accent, modifier = Modifier.clickable { selected = null })
                     }
                     Column(Modifier.padding(20.dp)) {
+                        EntryArtwork(selected!!, Modifier.fillMaxWidth().height(190.dp))
+                        Spacer(Modifier.height(18.dp))
                         Text(selected!!.category.uppercase(), color = Muted, fontSize = 12.sp)
                         Text(selected!!.name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         Text(selected!!.subtitle, color = Accent)
                         Spacer(Modifier.height(18.dp))
                         Text(selected!!.description, color = Color(0xFFE1E5E8), fontSize = 16.sp)
                         Spacer(Modifier.height(18.dp))
-                        Text("Изображения и расширенная база предметов будут добавлены в следующих версиях.", color = Muted)
+                        Text("Изображения героев загружаются с Dota 2 Wiki. Права на изображения принадлежат их авторам.", color = Muted, fontSize = 11.sp)
                     }
                 } else {
                     if (tab == "Главная") {
@@ -115,9 +147,7 @@ private fun DotaApp() {
                             items(filtered) { entry ->
                                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.size(48.dp).background(Color(0xFF303A41), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                                            Text(entry.name.take(1), color = Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                        }
+                                        EntryArtwork(entry, Modifier.size(58.dp))
                                         Column(Modifier.weight(1f).padding(start = 12.dp).clickable { selected = entry }) {
                                             Text(entry.name, color = Color.White, fontWeight = FontWeight.Bold)
                                             Text(entry.subtitle, color = Muted, fontSize = 12.sp)
@@ -134,7 +164,7 @@ private fun DotaApp() {
                 Spacer(Modifier.weight(1f))
                 NavigationBar(containerColor = Panel) {
                     listOf("Главная", "Герои", "Предметы", "Косметика", "Избранное").forEach { label ->
-                        NavigationBarItem(selected = tab == label, onClick = { tab = label; selected = null }, icon = {
+                        NavigationBarItem(selected = tab == label, onClick = { tab = label; selected = null; query = "" }, icon = {
                             Text(when(label) { "Главная" -> "⌂"; "Герои" -> "♟"; "Предметы" -> "◇"; "Косметика" -> "✦"; else -> "♥" })
                         }, label = { Text(label, fontSize = 9.sp) })
                     }
