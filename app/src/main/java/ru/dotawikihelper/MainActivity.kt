@@ -1,13 +1,16 @@
 package ru.dotawikihelper
 
 import android.os.Bundle
+import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -17,13 +20,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
-import io.github.sceneview.SceneView
-import io.github.sceneview.rememberModelInstance
 
 private val Bg = Color(0xFF101316)
 private val Panel = Color(0xFF1B2228)
@@ -31,314 +32,200 @@ private val Accent = Color(0xFFC65B35)
 private val Muted = Color(0xFF9AA5AE)
 
 private data class Entry(
-    val name: String,
-    val subtitle: String,
-    val category: String,
-    val description: String,
-    val imageUrl: String? = null,
-    val modelUrl: String? = null
+    val name: String, val category: String, val subtitle: String, val description: String,
+    val image: String = "", val model: String = "", val tags: List<String> = emptyList(),
+    val details: List<Pair<String,String>> = emptyList()
 )
 
-private data class Ability(
-    val name: String,
-    val kind: String,
-    val description: String,
-    val image: String
-)
-
-private fun wikiImage(fileName: String) =
-    "https://dota2.fandom.com/wiki/Special:FilePath/$fileName"
-
-private val bloodseekerAbilities = listOf(
-    Ability("Sanguivore", "Врождённая способность", "Восстанавливает здоровье, когда Bloodseeker добивает существо. Если рядом погибает вражеский герой, убитый союзником, восстановление происходит в уменьшенном объёме.", wikiImage("Sanguivore_icon.png")),
-    Ability("Bloodrage", "Обычная способность", "Увеличивает скорость атаки и урон от заклинаний Bloodseeker, но каждую секунду отнимает часть его максимального здоровья. Длительность — 8 секунд.", wikiImage("Bloodrage_icon.png")),
-    Ability("Blood Rite", "Обычная способность", "Отмечает область. Через 2,9 секунды враги внутри получают чистый урон и безмолвие.", wikiImage("Blood_Rite_icon.png")),
-    Ability("Thirst", "Пассивная способность", "Даёт Bloodseeker дополнительную скорость передвижения, когда здоровье вражеских героев снижается. Эффекты от разных врагов складываются.", wikiImage("Thirst_icon.png")),
-    Ability("Rupture", "Ультимейт", "Наносит начальный урон в зависимости от текущего здоровья цели. Перемещение цели вызывает дополнительный урон, зависящий от пройденного расстояния.", wikiImage("Rupture_icon.png"))
-)
+private fun hero(name:String, role:String, attr:String, desc:String, file:String, model:String="", stats:List<Pair<String,String>> = emptyList()) =
+    Entry(name,"Герои",role+" · "+attr,desc,
+        "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/$file.png",model,
+        listOf(role,attr),stats)
 
 private val heroes = listOf(
-    Entry("Anti-Mage", "Carry", "Герои", "Мобильный керри, который эффективно сражается против героев, зависящих от маны.", wikiImage("Anti-Mage_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/antimage/antimage.glb"),
-    Entry("Axe", "Initiator", "Герои", "Инициатор ближнего боя с мощными способностями контроля.", wikiImage("Axe_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/axe/axe.glb"),
-    Entry("Bloodseeker", "Carry / Ganker", "Герои", "Ловкий охотник, который чувствует раненых врагов и наказывает противников за передвижение под Rupture.", "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bloodseeker.png", "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/bloodseeker/bloodseeker.glb"),
-    Entry("Crystal Maiden", "Support", "Герои", "Поддержка с замедлением, обездвиживанием и восстановлением маны.", wikiImage("Crystal_Maiden_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/crystal_maiden/crystal_maiden.glb"),
-    Entry("Juggernaut", "Carry", "Герои", "Керри с лечением, неуязвимостью во время Blade Fury и сильным ультимейтом.", wikiImage("Juggernaut_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/juggernaut/juggernaut.glb"),
-    Entry("Pudge", "Roamer", "Герои", "Герой с Meat Hook, способный начинать сражения и ловить противников.", wikiImage("Pudge_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/pudge/pudge.glb"),
-    Entry("Invoker", "Mid", "Герои", "Сложный маг, комбинирующий способности Quas, Wex и Exort.", wikiImage("Invoker_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/invoker/invoker.glb")
+ hero("Anti-Mage","Carry","Ловкость","Мобильный керри, который особенно эффективен против противников, зависящих от маны.","antimage","https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/antimage/antimage.glb",listOf("Атака" to "Ближняя","Сложность" to "2/3")),
+ hero("Axe","Initiator","Сила","Инициатор ближнего боя, провоцирующий противников и открывающий командные сражения.","axe","https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/axe/axe.glb"),
+ hero("Bloodseeker","Carry / Ganker","Ловкость","Охотник, который чувствует раненых врагов и наказывает противников за передвижение под Rupture.","bloodseeker","https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/bloodseeker/bloodseeker.glb",listOf("Атака" to "Ближняя","Сложность" to "2/3","Скорость" to "290","Сила" to "24 + 2,7","Ловкость" to "24 + 3,1","Интеллект" to "17 + 2,0")),
+ hero("Crystal Maiden","Support","Интеллект","Поддержка с замедлением, обездвиживанием и помощью союзникам с маной.","crystal_maiden","https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/crystal_maiden/crystal_maiden.glb"),
+ hero("Juggernaut","Carry","Ловкость","Керри с лечением, защитой во время Blade Fury и сильным одиночным ультимейтом.","juggernaut","https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/juggernaut/juggernaut.glb"),
+ hero("Pudge","Roamer / Initiator","Сила","Герой, который ловит противников Meat Hook и создаёт пространство для команды.","pudge","https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/pudge/pudge.glb"),
+ hero("Invoker","Mid","Интеллект","Сложный маг, комбинирующий Quas, Wex и Exort для создания набора заклинаний.","invoker","https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/invoker/invoker.glb"),
+ hero("Phantom Assassin","Carry","Ловкость","Мобильный керри, выбирающий уязвимые цели и наносящий мощные критические удары.","phantom_assassin"),
+ hero("Rubick","Support","Интеллект","Поддержка, способная похищать и применять заклинания противников.","rubick"),
+ hero("Wraith King","Carry","Сила","Выносливый герой с оглушением и возможностью вернуться в бой.","skeleton_king")
 )
-private val gameItems = listOf(
-    Entry("Blink Dagger", "Active · Mobility", "Предметы", "Позволяет мгновенно переместиться на короткое расстояние."),
-    Entry("Black King Bar", "Active · Defense", "Предметы", "Даёт временную защиту от большинства эффектов контроля и магии."),
-    Entry("Aghanim's Scepter", "Upgrade", "Предметы", "Улучшает способности многих героев."),
-    Entry("Force Staff", "Active · Utility", "Предметы", "Перемещает выбранного героя вперёд.")
+
+private val items = listOf(
+ Entry("Blink Dagger","Предметы","Активный · Мобильность","Позволяет мгновенно переместиться на короткое расстояние.",details=listOf("Тип" to "Активный","Назначение" to "Инициация и перемещение")),
+ Entry("Black King Bar","Предметы","Активный · Защита","Даёт временную защиту от большинства эффектов контроля и магии.",details=listOf("Тип" to "Активный","Назначение" to "Защита")),
+ Entry("Aghanim's Scepter","Предметы","Улучшение способностей","Улучшает или изменяет способности многих героев.",details=listOf("Тип" to "Улучшение")),
+ Entry("Aghanim's Shard","Предметы","Улучшение способностей","Открывает дополнительное улучшение способности героя.",details=listOf("Тип" to "Улучшение")),
+ Entry("Force Staff","Предметы","Активный · Utility","Перемещает выбранного героя вперёд.",details=listOf("Тип" to "Активный")),
+ Entry("Observer Ward","Предметы","Расходуемый · Обзор","Предоставляет обзор выбранной области карты.",details=listOf("Тип" to "Расходуемый")),
+ Entry("Sentry Ward","Предметы","Расходуемый · Обнаружение","Помогает обнаруживать невидимых существ и вражеские варды.",details=listOf("Тип" to "Расходуемый")),
+ Entry("Blink Dagger","Нейтральные предметы","Активный","Категория предметов для нейтрального слота; проверяйте актуальный тир и патч.",details=listOf("Примечание" to "Нейтральные предметы меняются между патчами"))
 )
+
 private val cosmetics = listOf(
-    Entry("Manifold Paradox", "Arcana · Phantom Assassin", "Косметика", "Аркана Phantom Assassin. Косметический предмет, изменяющий внешний вид героя."),
-    Entry("Bladeform Legacy", "Arcana · Juggernaut", "Косметика", "Аркана Juggernaut с отдельными визуальными эффектами."),
-    Entry("The Magus Cypher", "Arcana · Rubick", "Косметика", "Аркана Rubick с изменёнными эффектами способностей."),
-    Entry("Feast of Abscession", "Arcana · Pudge", "Косметика", "Аркана Pudge с уникальными визуальными эффектами."),
-    Entry("Frost Avalanche", "Набор · Crystal Maiden", "Косметика", "Косметический набор для Crystal Maiden.")
+ Entry("Manifold Paradox","Косметика","Arcana · Phantom Assassin","Аркана Phantom Assassin с отдельной моделью и визуальными эффектами."),
+ Entry("Bladeform Legacy","Косметика","Arcana · Juggernaut","Аркана Juggernaut с изменённым внешним видом и эффектами."),
+ Entry("The Magus Cypher","Косметика","Arcana · Rubick","Аркана Rubick с изменёнными визуальными эффектами."),
+ Entry("Feast of Abscession","Косметика","Arcana · Pudge","Аркана Pudge с уникальным оформлением."),
+ Entry("Frost Avalanche","Косметика","Набор · Crystal Maiden","Косметический набор для Crystal Maiden.")
+)
+
+private val builds = listOf(
+ Entry("Bloodseeker · Carry","Сборки","Carry · Safe Lane","Старт: Tango, набор веточек и предметы на линию. Ранний этап: Boots и предметы на фарм. Далее выбирайте защиту или урон по составу противника.",details=listOf("Старт" to "Tango · Iron Branch","Ранняя игра" to "Boots · предметы на фарм","Основные слоты" to "Выбор по ситуации","Важно" to "Сборка ориентировочная, не фиксированная")),
+ Entry("Anti-Mage · Carry","Сборки","Carry · Safe Lane","План игры строится вокруг безопасного фарма, ускорения ключевых предметов и выбора момента для командных действий.",details=listOf("Роль" to "Carry","Линия" to "Safe Lane","План" to "Фарм → ключевые предметы → командные бои")),
+ Entry("Crystal Maiden · Support","Сборки","Support · Lane","Приоритет — помощь на линии, обзор карты и сохранение позиции в командных сражениях.",details=listOf("Роль" to "Support","Задачи" to "Обзор · контроль · помощь команде"))
+)
+
+private val guides = listOf(
+ Entry("Линии и роли","Гайды","Основы","Safe Lane обычно предназначена для керри и поддержки; Mid Lane — для героя, которому важен уровень; Off Lane — для инициатора или сложной линии. Роли зависят от состава и стратегии."),
+ Entry("Контроль карты","Гайды","Обзор и перемещения","Используйте Observer Ward для обзора важных проходов и целей. Sentry Ward помогает обнаруживать вражеские варды и невидимых героев. Меняйте расположение обзора вместе с перемещением команды."),
+ Entry("Командные сражения","Гайды","Тактика","Перед началом драки определите ключевые способности контроля, позиции поддержки и приоритетные цели. Не начинайте бой без информации о важных противниках."),
+ Entry("Рошан и объекты","Гайды","Цели карты","Контролируйте подходы к Рошану и важным объектам, заранее расставляйте обзор и согласовывайте действия команды.")
+)
+
+private val patches = listOf(
+ Entry("История обновлений","Патчи","Справка","Раздел для заметок по изменениям героев, предметов, карты и механик. Актуальные официальные заметки доступны на сайте Dota 2."),
+ Entry("Проверка актуальности","Патчи","Важно","Числа характеристик, таланты, способности и нейтральные предметы могут меняться. В этой версии демонстрационные записи не следует считать подтверждёнными данными последнего патча.")
+)
+
+private val matchups = listOf(
+ Entry("Bloodseeker · Matchups","Контрпики","Общие заметки","Эффективность зависит от стадии игры, союзников, предметов и исполнения. Проверяйте мобильность, способы снять Rupture и возможность пережить инициацию."),
+ Entry("Anti-Mage · Matchups","Контрпики","Общие заметки","Оценивайте наличие контроля, раннего давления и героев, способных мешать безопасному фарму.")
+)
+
+private val mapGuides = listOf(
+ Entry("Observer Ward","Карта и варды","Обзор","Ставьте обзор так, чтобы видеть входы в лес, подходы к объектам и маршруты перемещения соперников."),
+ Entry("Sentry Ward","Карта и варды","Обнаружение","Используйте обнаружение для проверки подозрительных мест и защиты собственного обзора."),
+ Entry("Ротации","Карта и варды","Перемещения","После продвижения линии согласуйте перемещение с союзниками и заранее контролируйте подходы.")
 )
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { DotaApp() }
-    }
+ override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { DotaApp() } }
 }
 
 @Composable
-private fun EntryArtwork(entry: Entry, modifier: Modifier = Modifier) {
-    if (entry.imageUrl != null) {
-        AsyncImage(
-            model = entry.imageUrl,
-            contentDescription = entry.name,
-            modifier = modifier.background(Color(0xFF303A41), RoundedCornerShape(10.dp)),
-            contentScale = ContentScale.Crop
-        )
-    } else {
-        Box(modifier.background(Color(0xFF303A41), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-            Text(entry.name.take(1), color = Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        }
-    }
+private fun ModelViewer(url:String, name:String) {
+ AndroidView(
+  modifier=Modifier.fillMaxWidth().height(270.dp).background(Color(0xFF090D10),RoundedCornerShape(14.dp)),
+  factory={ context -> WebView(context).apply {
+   settings.javaScriptEnabled=true
+   settings.domStorageEnabled=true
+   setBackgroundColor(android.graphics.Color.rgb(9,13,16))
+   loadDataWithBaseURL("https://modelviewer.dev/",
+    """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script><style>html,body{margin:0;width:100%;height:100%;background:#090d10;color:#fff;font-family:Arial}model-viewer{width:100%;height:100%;background:#090d10}p{position:absolute;bottom:2px;left:8px;font-size:11px;color:#c5cbd0}</style></head><body><model-viewer src="$url" camera-controls auto-rotate autoplay shadow-intensity="1" exposure="1" alt="$name"></model-viewer><p>Вращайте модель пальцем · масштаб двумя пальцами</p></body></html>""",
+    "text/html","UTF-8",null)
+  } },
+  update={ }
+ )
 }
 
 @Composable
-private fun HeroModelViewer(entry: Entry, modifier: Modifier = Modifier) {
-    val modelUrl = entry.modelUrl
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(10.dp)) {
-            Text("3D-МОДЕЛЬ · " + entry.name, color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            if (modelUrl == null) {
-                Text("3D-модель пока не подключена.", color = Muted, modifier = Modifier.padding(12.dp))
-            } else {
-                Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
-                    SceneView(modifier = Modifier.fillMaxSize()) {
-                        rememberModelInstance(modelLoader, modelUrl)?.let { instance ->
-                            ModelNode(modelInstance = instance, scaleToUnits = 1.0f, autoAnimate = true)
-                        }
-                    }
-                    Text("Потяните, чтобы вращать · сведите пальцы, чтобы приблизить",
-                        color = Color.White, fontSize = 10.sp,
-                        modifier = Modifier.align(Alignment.BottomCenter).background(Color(0x99000000), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
-                }
-            }
-        }
-    }
+private fun EntryCard(entry:Entry, onClick:()->Unit, favorite:Boolean=false, onFavorite:(()->Unit)?=null) {
+ Card(Modifier.fillMaxWidth().clickable(onClick=onClick),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)) {
+  Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+   if(entry.image.isNotBlank()) AsyncImage(model=entry.image,contentDescription=entry.name,modifier=Modifier.size(62.dp),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+   else Box(Modifier.size(62.dp).background(Color(0xFF303A41),RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){Text(entry.name.take(1),color=Accent,fontSize=24.sp,fontWeight=FontWeight.Bold)}
+   Column(Modifier.weight(1f).padding(start=12.dp)) {
+    Text(entry.name,color=Color.White,fontWeight=FontWeight.Bold,fontSize=16.sp)
+    Text(entry.subtitle,color=Accent,fontSize=12.sp)
+    Text(entry.description,maxLines=2,color=Muted,fontSize=11.sp)
+   }
+   if(onFavorite!=null) IconButton(onClick=onFavorite){Icon(Icons.Default.Favorite,null,tint=if(favorite) Accent else Muted)}
+  }
+ }
 }
 
 @Composable
-private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
-        Column(Modifier.padding(12.dp)) {
-            Text(label, color = Muted, fontSize = 11.sp)
-            Text(value, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        }
-    }
-}
-
-@Composable
-private fun DifficultyTile(level: Int, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
-        Column(Modifier.padding(12.dp)) {
-            Text("Сложность", color = Muted, fontSize = 11.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(3) { index ->
-                    Text(if (index < level) "◆" else "◇", color = if (index < level) Accent else Muted, fontSize = 14.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BloodseekerDetail(entry: Entry) {
-    var section by remember { mutableStateOf("Обзор") }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            HeroModelViewer(entry, Modifier.fillMaxWidth())
-        }
-        item {
-            AsyncImage(
-                model = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bloodseeker.png",
-                contentDescription = "Bloodseeker",
-                modifier = Modifier.fillMaxWidth().height(190.dp).background(Panel, RoundedCornerShape(16.dp)),
-                contentScale = ContentScale.Fit
-            )
-            Spacer(Modifier.height(12.dp))
-            Text("ГЕРОЙ · ЛОВКОСТЬ", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            Text("Bloodseeker", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Carry · Ganker", color = Muted)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoTile("Атака", "Ближняя", Modifier.weight(1f))
-                DifficultyTile(2, Modifier.weight(1f))
-                InfoTile("Скорость", "290", Modifier.weight(1f))
-            }
-        }
-        item {
-            ScrollableTabRow(selectedTabIndex = listOf("Обзор", "Способности", "Таланты", "История").indexOf(section), containerColor = Bg, contentColor = Accent) {
-                listOf("Обзор", "Способности", "Таланты", "История").forEach { label ->
-                    Tab(selected = section == label, onClick = { section = label }, text = { Text(label) })
-                }
-            }
-        }
-        when (section) {
-            "Обзор" -> {
-                item {
-                    Text("О герое", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text(entry.description, color = Color(0xFFE1E5E8), fontSize = 14.sp)
-                }
-                item {
-                    Text("Основные характеристики", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        InfoTile("Сила", "24 + 2,7", Modifier.weight(1f))
-                        InfoTile("Ловкость", "24 + 3,1", Modifier.weight(1f))
-                        InfoTile("Интеллект", "17 + 2,0", Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        InfoTile("Урон", "59–65", Modifier.weight(1f))
-                        InfoTile("Броня", "6,0", Modifier.weight(1f))
-                        InfoTile("Скорость", "290", Modifier.weight(1f))
-                    }
-                }
-                item {
-                    Text("Роль в команде", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text("Основная роль — керри. Также может играть активного охотника, который ищет ослабленных противников и помогает команде начинать выгодные сражения.", color = Color(0xFFE1E5E8), fontSize = 14.sp)
-                }
-            }
-            "Способности" -> {
-                items(bloodseekerAbilities) { ability ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
-                            AsyncImage(model = ability.image, contentDescription = ability.name, modifier = Modifier.size(58.dp).background(Bg, RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text(ability.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(ability.kind, color = Accent, fontSize = 11.sp)
-                                Spacer(Modifier.height(5.dp))
-                                Text(ability.description, color = Color(0xFFE1E5E8), fontSize = 13.sp)
-                            }
-                        }
-                    }
-                }
-            }
-            "Таланты" -> {
-                item {
-                    Text("Древо талантов", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    listOf(
-                        "25 уровень" to "+15% к максимальной скорости передвижения от Thirst  |  +3 сек. безмолвия от Blood Rite",
-                        "20 уровень" to "+15 к ловкости  |  +400 к дальности применения Rupture",
-                        "15 уровень" to "+100 к урону Blood Rite  |  −0,7% потери максимального здоровья от Bloodrage",
-                        "10 уровень" to "+30 к скорости атаки от Bloodrage  |  +200 к здоровью"
-                    ).forEach { (level, talent) ->
-                        Card(Modifier.fillMaxWidth().padding(top = 8.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(level, color = Accent, fontWeight = FontWeight.Bold)
-                                Text(talent, color = Color.White, fontSize = 13.sp)
-                            }
-                        }
-                    }
-                }
-            }
-            else -> item {
-                Text("История Bloodseeker", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Стригвир — охотник, служащий Близнецам Обескровленным. Он отправляется на поиски крови, чтобы утолить их неутолимую жажду. Его ритуалы связывают охотника с теми, кому он приносит добычу.", color = Color(0xFFE1E5E8), fontSize = 14.sp)
-                Text("Полный текст истории и актуальные данные доступны в официальной энциклопедии Dota 2.", color = Muted, fontSize = 12.sp)
-            }
-        }
-        item {
-            Text("Данные способностей и талантов могут меняться с обновлениями Dota 2.", color = Muted, fontSize = 11.sp)
-        }
-    }
-}
-
-@Composable
-private fun GenericDetail(entry: Entry) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            if (entry.category == "Герои") HeroModelViewer(entry, Modifier.fillMaxWidth())
-            EntryArtwork(entry, Modifier.fillMaxWidth().height(190.dp))
-            Text(entry.category.uppercase(), color = Muted, fontSize = 12.sp)
-            Text(entry.name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text(entry.subtitle, color = Accent)
-            Text(entry.description, color = Color(0xFFE1E5E8), fontSize = 16.sp)
-        }
-    }
+private fun Detail(entry:Entry) {
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  item {
+   if(entry.model.isNotBlank()) {
+    Text("3D-МОДЕЛЬ · "+entry.name,color=Accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+    ModelViewer(entry.model,entry.name)
+   }
+   if(entry.image.isNotBlank()) AsyncImage(model=entry.image,contentDescription=entry.name,modifier=Modifier.fillMaxWidth().height(190.dp),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
+   Text(entry.category.uppercase(),color=Muted,fontSize=11.sp)
+   Text(entry.name,color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
+   Text(entry.subtitle,color=Accent)
+   Text(entry.description,color=Color(0xFFE1E5E8),fontSize=14.sp)
+  }
+  if(entry.details.isNotEmpty()) item {
+   Text("Характеристики и заметки",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
+   entry.details.forEach { (k,v) -> Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(k,color=Muted);Text(v,color=Color.White,fontSize=13.sp)} }
+  }
+  if(entry.category=="Герои") {
+   item { Text("Разделы героя",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold) }
+   val heroSections=listOf("Способности" to "Врождённая способность, активные и пассивные умения, ультимейт. Описание и числовые параметры необходимо сверять с текущим патчем.","Таланты" to "Древо талантов: выбор на 10, 15, 20 и 25 уровнях. Варианты зависят от героя и обновления.","Фасеты и улучшения" to "Фасеты, Aghanim's Scepter и Aghanim's Shard могут менять стиль игры и способности.","Роли и линии" to "Carry, Support, Mid, Offlane и Roamer — ориентиры, а не жёсткие ограничения.","История" to "История героя и его место в мире Dota 2.")
+   heroSections.forEach { (t,d) -> Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(12.dp)){Text(t,color=Accent,fontWeight=FontWeight.Bold);Text(d,color=Color(0xFFE1E5E8),fontSize=13.sp)}} }
+  }
+  if(entry.category=="Контрпики") item { Text("Сравнивайте способности, контроль, мобильность, дальность атаки и тайминги предметов. Универсального контрпика без учёта состава команды нет.",color=Muted) }
+  item { Text("Справочные заметки могут быть неполными и не заменяют актуальные игровые данные.",color=Muted,fontSize=11.sp) }
+ }
 }
 
 @Composable
 private fun DotaApp() {
-    var tab by remember { mutableStateOf("Главная") }
-    var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<Entry?>(null) }
-    var favorites by remember { mutableStateOf(setOf<String>()) }
-    val all = heroes + gameItems + cosmetics
-    val current = when (tab) {
-        "Герои" -> heroes
-        "Предметы" -> gameItems
-        "Косметика" -> cosmetics
-        "Избранное" -> all.filter { it.name in favorites }
-        else -> emptyList()
+ val tabs=listOf("Главная","Герои","Предметы","Нейтральные","Сборки","Гайды","Контрпики","Карта","Косметика","Патчи","Профиль","Избранное")
+ var tab by remember { mutableStateOf("Главная") }
+ var query by remember { mutableStateOf("") }
+ var selected by remember { mutableStateOf<Entry?>(null) }
+ var favorites by remember { mutableStateOf(setOf<String>()) }
+ var playerId by remember { mutableStateOf("") }
+ var playerRegion by remember { mutableStateOf("Любой регион") }
+ val all=heroes+items+cosmetics+builds+guides+patches+matchups+mapGuides
+ val current=when(tab) {
+  "Герои"->heroes
+  "Предметы"->items.filter{it.category=="Предметы"}
+  "Нейтральные"->items.filter{it.category=="Нейтральные предметы"}
+  "Сборки"->builds
+  "Гайды"->guides
+  "Контрпики"->matchups
+  "Карта"->mapGuides
+  "Косметика"->cosmetics
+  "Патчи"->patches
+  "Избранное"->all.filter{it.name in favorites}
+  else->emptyList()
+ }
+ MaterialTheme(colorScheme=darkColorScheme(background=Bg,surface=Panel,primary=Accent,onBackground=Color.White,onSurface=Color.White)) {
+  Surface(Modifier.fillMaxSize(),color=Bg) {
+   Column {
+    Column(Modifier.fillMaxWidth().background(Color(0xFF171D22)).padding(horizontal=16.dp,vertical=12.dp)) {
+     Text("DOTA 2",color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=3.sp)
+     Text("WIKI HELPER",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.ExtraBold)
+     Text("Энциклопедия · гайды · сборки",color=Muted,fontSize=11.sp)
     }
-    MaterialTheme(colorScheme = darkColorScheme(background = Bg, surface = Panel, primary = Accent, onBackground = Color.White, onSurface = Color.White)) {
-        Surface(Modifier.fillMaxSize(), color = Bg) {
-            Column {
-                Column(Modifier.fillMaxWidth().background(Color(0xFF171D22)).padding(18.dp)) {
-                    Text("DOTA 2", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                    Text("WIKI HELPER", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Герои, предметы и косметика", color = Muted, fontSize = 12.sp)
-                }
-                if (selected != null) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        Text("← Назад к списку", color = Accent, modifier = Modifier.clickable { selected = null })
-                    }
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        if (selected!!.name == "Bloodseeker") BloodseekerDetail(selected!!)
-                        else GenericDetail(selected!!)
-                    }
-                } else if (tab == "Главная") {
-                    Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Добро пожаловать", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Text("Справочник Dota 2 без цен и отслеживания рынка.", color = Muted)
-                        listOf("Герои", "Предметы", "Нейтральные предметы", "Косметика").forEach { label ->
-                            Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth().clickable { tab = if (label == "Нейтральные предметы") "Предметы" else label }) {
-                                Text(label, Modifier.padding(18.dp), color = Color.White, fontSize = 18.sp)
-                            }
-                        }
-                    }
-                } else {
-                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(14.dp), placeholder = { Text("Поиск...") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
-                    val filtered = current.filter { it.name.contains(query, true) || it.subtitle.contains(query, true) }
-                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        items(filtered) { entry ->
-                            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
-                                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    EntryArtwork(entry, Modifier.size(58.dp))
-                                    Column(Modifier.weight(1f).padding(start = 12.dp).clickable { selected = entry }) {
-                                        Text(entry.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                        Text(entry.subtitle, color = Muted, fontSize = 12.sp)
-                                    }
-                                    IconButton(onClick = { favorites = if (entry.name in favorites) favorites - entry.name else favorites + entry.name }) {
-                                        Icon(Icons.Default.Favorite, null, tint = if (entry.name in favorites) Accent else Muted)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                NavigationBar(containerColor = Panel) {
-                    listOf("Главная", "Герои", "Предметы", "Косметика", "Избранное").forEach { label ->
-                        NavigationBarItem(selected = tab == label, onClick = { tab = label; selected = null; query = "" }, icon = {
-                            Text(when (label) { "Главная" -> "⌂"; "Герои" -> "♟"; "Предметы" -> "◇"; "Косметика" -> "✦"; else -> "♥" })
-                        }, label = { Text(label, fontSize = 9.sp) })
-                    }
-                }
-            }
-        }
+    if(selected!=null) {
+     Text("← Назад",color=Accent,modifier=Modifier.clickable{selected=null}.padding(14.dp))
+     Detail(selected!!)
+    } else if(tab=="Главная") {
+     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(15.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+      item { Text("Добро пожаловать",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Bold);Text("Справочник по героям, предметам и тактике Dota 2.",color=Muted) }
+      item { Text("БАЗА ЗНАНИЙ",color=Accent,fontWeight=FontWeight.Bold,fontSize=11.sp) }
+      items(listOf("Герои","Предметы","Нейтральные","Сборки","Гайды","Контрпики","Карта","Косметика","Патчи")) { name ->
+       Card(Modifier.fillMaxWidth().clickable{tab=name},colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){Text(name,color=Color.White,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("›",color=Accent,fontSize=22.sp)}}
+      }
+      item { Text("Профиль игрока",color=Color.White,fontWeight=FontWeight.Bold);Text("Введите публичный SteamID64, чтобы перейти к поиску статистики (в этой версии отображается форма, подключение статистического сервиса ещё не реализовано).",color=Muted,fontSize=12.sp);OutlinedTextField(playerId,{playerId=it},modifier=Modifier.fillMaxWidth(),label={Text("SteamID64")},singleLine=true);Text("Регион: $playerRegion",color=Muted);Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("Любой регион","EU","NA","SEA").forEach{OutlinedButton(onClick={playerRegion=it}){Text(it)}}} }
+      item { Text("Данные последнего патча и часть справочных описаний требуют проверки перед использованием в игре.",color=Muted,fontSize=11.sp) }
+     }
+    } else {
+     OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=8.dp),placeholder={Text("Поиск по разделу")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
+     val filtered=current.filter{it.name.contains(query,true)||it.subtitle.contains(query,true)||it.description.contains(query,true)}
+     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(horizontal=14.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+      items(filtered){e->EntryCard(e,{selected=e},e.name in favorites){favorites=if(e.name in favorites)favorites-e.name else favorites+e.name}}
+      if(filtered.isEmpty()) item{Text("Ничего не найдено.",color=Muted,modifier=Modifier.padding(20.dp))}
+     }
     }
+    Row(Modifier.fillMaxWidth().background(Panel).horizontalScroll(rememberScrollState()).padding(vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+     tabs.forEach { name ->
+      Text(name,color=if(tab==name)Accent else Muted,fontSize=11.sp,fontWeight=if(tab==name)FontWeight.Bold else FontWeight.Normal,
+       modifier=Modifier.clickable{tab=name;selected=null;query=""}.padding(horizontal=10.dp,vertical=12.dp))
+     }
+    }
+   }
+  }
+ }
 }
