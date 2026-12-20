@@ -227,7 +227,7 @@ private fun DotaApp() {
      OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=8.dp),placeholder={Text("Поиск по разделу")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
      val categoryFiltered=if(tab=="Предметы" || tab=="Нейтральные") current.filter{itemCategory=="Все" || it.subtitle==itemCategory} else current
      val filtered=categoryFiltered.filter{it.name.contains(query,true)||it.subtitle.contains(query,true)||it.description.contains(query,true)}
-     if(tab=="Герои") {
+     if(tab=="Герои" || tab=="Предметы" || tab=="Нейтральные") {
       LazyVerticalGrid(
        columns=GridCells.Fixed(4),
        modifier=Modifier.weight(1f).fillMaxWidth(),
