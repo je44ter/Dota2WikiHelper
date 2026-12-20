@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import io.github.sceneview.SceneView
+import io.github.sceneview.rememberModelInstance
 
 private val Bg = Color(0xFF101316)
 private val Panel = Color(0xFF1B2228)
@@ -33,7 +35,8 @@ private data class Entry(
     val subtitle: String,
     val category: String,
     val description: String,
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    val modelUrl: String? = null
 )
 
 private data class Ability(
@@ -55,13 +58,13 @@ private val bloodseekerAbilities = listOf(
 )
 
 private val heroes = listOf(
-    Entry("Anti-Mage", "Carry", "Герои", "Мобильный керри, который эффективно сражается против героев, зависящих от маны.", wikiImage("Anti-Mage_icon.png")),
-    Entry("Axe", "Initiator", "Герои", "Инициатор ближнего боя с мощными способностями контроля.", wikiImage("Axe_icon.png")),
-    Entry("Bloodseeker", "Carry / Ganker", "Герои", "Ловкий охотник, который чувствует раненых врагов и наказывает противников за передвижение под Rupture.", wikiImage("https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bloodseeker.png")),
-    Entry("Crystal Maiden", "Support", "Герои", "Поддержка с замедлением, обездвиживанием и восстановлением маны.", wikiImage("Crystal_Maiden_icon.png")),
-    Entry("Juggernaut", "Carry", "Герои", "Керри с лечением, неуязвимостью во время Blade Fury и сильным ультимейтом.", wikiImage("Juggernaut_icon.png")),
-    Entry("Pudge", "Roamer", "Герои", "Герой с Meat Hook, способный начинать сражения и ловить противников.", wikiImage("Pudge_icon.png")),
-    Entry("Invoker", "Mid", "Герои", "Сложный маг, комбинирующий способности Quas, Wex и Exort.", wikiImage("Invoker_icon.png"))
+    Entry("Anti-Mage", "Carry", "Герои", "Мобильный керри, который эффективно сражается против героев, зависящих от маны.", wikiImage("Anti-Mage_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/antimage/antimage.glb"),
+    Entry("Axe", "Initiator", "Герои", "Инициатор ближнего боя с мощными способностями контроля.", wikiImage("Axe_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/axe/axe.glb"),
+    Entry("Bloodseeker", "Carry / Ganker", "Герои", "Ловкий охотник, который чувствует раненых врагов и наказывает противников за передвижение под Rupture.", "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bloodseeker.png", "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/bloodseeker/bloodseeker.glb"),
+    Entry("Crystal Maiden", "Support", "Герои", "Поддержка с замедлением, обездвиживанием и восстановлением маны.", wikiImage("Crystal_Maiden_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/crystal_maiden/crystal_maiden.glb"),
+    Entry("Juggernaut", "Carry", "Герои", "Керри с лечением, неуязвимостью во время Blade Fury и сильным ультимейтом.", wikiImage("Juggernaut_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/juggernaut/juggernaut.glb"),
+    Entry("Pudge", "Roamer", "Герои", "Герой с Meat Hook, способный начинать сражения и ловить противников.", wikiImage("Pudge_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/pudge/pudge.glb"),
+    Entry("Invoker", "Mid", "Герои", "Сложный маг, комбинирующий способности Quas, Wex и Exort.", wikiImage("Invoker_icon.png"), "https://huggingface.co/datasets/Sqls1/dota2-models/resolve/main/models/heroes/invoker/invoker.glb")
 )
 private val gameItems = listOf(
     Entry("Blink Dagger", "Active · Mobility", "Предметы", "Позволяет мгновенно переместиться на короткое расстояние."),
@@ -101,6 +104,30 @@ private fun EntryArtwork(entry: Entry, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun HeroModelViewer(entry: Entry, modifier: Modifier = Modifier) {
+    val modelUrl = entry.modelUrl
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+            Text("3D-МОДЕЛЬ · " + entry.name, color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            if (modelUrl == null) {
+                Text("3D-модель пока не подключена.", color = Muted, modifier = Modifier.padding(12.dp))
+            } else {
+                Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
+                    SceneView(modifier = Modifier.fillMaxSize()) {
+                        rememberModelInstance(modelLoader, modelUrl)?.let { instance ->
+                            ModelNode(modelInstance = instance, scaleToUnits = 1.0f, autoAnimate = true)
+                        }
+                    }
+                    Text("Потяните, чтобы вращать · сведите пальцы, чтобы приблизить",
+                        color = Color.White, fontSize = 10.sp,
+                        modifier = Modifier.align(Alignment.BottomCenter).background(Color(0x99000000), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 5.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier) {
     Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(12.dp)) {
@@ -133,8 +160,11 @@ private fun BloodseekerDetail(entry: Entry) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
+            HeroModelViewer(entry, Modifier.fillMaxWidth())
+        }
+        item {
             AsyncImage(
-                model = "https://dota2.fandom.com/wiki/Special:FilePath/Bloodseeker_icon.png",
+                model = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bloodseeker.png",
                 contentDescription = "Bloodseeker",
                 modifier = Modifier.fillMaxWidth().height(190.dp).background(Panel, RoundedCornerShape(16.dp)),
                 contentScale = ContentScale.Fit
@@ -231,6 +261,7 @@ private fun BloodseekerDetail(entry: Entry) {
 private fun GenericDetail(entry: Entry) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
+            if (entry.category == "Герои") HeroModelViewer(entry, Modifier.fillMaxWidth())
             EntryArtwork(entry, Modifier.fillMaxWidth().height(190.dp))
             Text(entry.category.uppercase(), color = Muted, fontSize = 12.sp)
             Text(entry.name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
