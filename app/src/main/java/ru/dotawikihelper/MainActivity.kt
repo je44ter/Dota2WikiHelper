@@ -10,6 +10,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -214,9 +217,41 @@ private fun DotaApp() {
     } else {
      OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=8.dp),placeholder={Text("Поиск по разделу")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
      val filtered=current.filter{it.name.contains(query,true)||it.subtitle.contains(query,true)||it.description.contains(query,true)}
-     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(horizontal=14.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-      items(filtered){e->EntryCard(e,{selected=e},e.name in favorites){favorites=if(e.name in favorites)favorites-e.name else favorites+e.name}}
-      if(filtered.isEmpty()) item{Text("Ничего не найдено.",color=Muted,modifier=Modifier.padding(20.dp))}
+     if(tab=="Герои") {
+      LazyVerticalGrid(
+       columns=GridCells.Fixed(4),
+       modifier=Modifier.weight(1f).fillMaxWidth(),
+       contentPadding=PaddingValues(horizontal=10.dp,vertical=10.dp),
+       horizontalArrangement=Arrangement.spacedBy(9.dp),
+       verticalArrangement=Arrangement.spacedBy(9.dp)
+      ) {
+       gridItems(filtered) { e ->
+        Card(
+         modifier=Modifier.fillMaxWidth().aspectRatio(1f).clickable{selected=e},
+         colors=CardDefaults.cardColors(containerColor=Panel),
+         shape=RoundedCornerShape(10.dp)
+        ) {
+         if(e.image.isNotBlank()) {
+          AsyncImage(
+           model=e.image,
+           contentDescription=e.name,
+           modifier=Modifier.fillMaxSize(),
+           contentScale=androidx.compose.ui.layout.ContentScale.Crop
+          )
+         } else {
+          Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
+           Text(e.name.take(1),color=Accent,fontSize=28.sp,fontWeight=FontWeight.Bold)
+          }
+         }
+        }
+       }
+       if(filtered.isEmpty()) item { Text("Ничего не найдено.",color=Muted,modifier=Modifier.padding(20.dp)) }
+      }
+     } else {
+      LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(horizontal=14.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+       items(filtered){e->EntryCard(e,{selected=e},e.name in favorites){favorites=if(e.name in favorites)favorites-e.name else favorites+e.name}}
+       if(filtered.isEmpty()) item{Text("Ничего не найдено.",color=Muted,modifier=Modifier.padding(20.dp))}
+      }
      }
     }
     Row(Modifier.fillMaxWidth().background(Panel).horizontalScroll(rememberScrollState()).padding(vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
