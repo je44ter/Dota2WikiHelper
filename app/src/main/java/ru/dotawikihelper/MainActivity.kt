@@ -160,7 +160,7 @@ private fun Detail(entry:Entry) {
   if(entry.category=="Герои") {
    item { Text("Разделы героя",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold) }
    val heroSections=listOf("Способности" to "Врождённая способность, активные и пассивные умения, ультимейт. Описание и числовые параметры необходимо сверять с текущим патчем.","Таланты" to "Древо талантов: выбор на 10, 15, 20 и 25 уровнях. Варианты зависят от героя и обновления.","Фасеты и улучшения" to "Фасеты, Aghanim's Scepter и Aghanim's Shard могут менять стиль игры и способности.","Роли и линии" to "Carry, Support, Mid, Offlane и Roamer — ориентиры, а не жёсткие ограничения.","История" to "История героя и его место в мире Dota 2.")
-   heroSections.forEach { (t,d) -> Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(12.dp)){Text(t,color=Accent,fontWeight=FontWeight.Bold);Text(d,color=Color(0xFFE1E5E8),fontSize=13.sp)}} }
+   item { heroSections.forEach { (t,d) -> Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(12.dp)){Text(t,color=Accent,fontWeight=FontWeight.Bold);Text(d,color=Color(0xFFE1E5E8),fontSize=13.sp)}} } }
   }
   if(entry.category=="Контрпики") item { Text("Сравнивайте способности, контроль, мобильность, дальность атаки и тайминги предметов. Универсального контрпика без учёта состава команды нет.",color=Muted) }
   item { Text("Справочные заметки могут быть неполными и не заменяют актуальные игровые данные.",color=Muted,fontSize=11.sp) }
