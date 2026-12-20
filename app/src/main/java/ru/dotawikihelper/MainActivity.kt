@@ -59,14 +59,14 @@ private val heroes = listOf(
 )
 
 private val items = listOf(
- Entry("Blink Dagger","Предметы","Активный · Мобильность","Позволяет мгновенно переместиться на короткое расстояние.",details=listOf("Тип" to "Активный","Назначение" to "Инициация и перемещение")),
- Entry("Black King Bar","Предметы","Активный · Защита","Даёт временную защиту от большинства эффектов контроля и магии.",details=listOf("Тип" to "Активный","Назначение" to "Защита")),
- Entry("Aghanim's Scepter","Предметы","Улучшение способностей","Улучшает или изменяет способности многих героев.",details=listOf("Тип" to "Улучшение")),
- Entry("Aghanim's Shard","Предметы","Улучшение способностей","Открывает дополнительное улучшение способности героя.",details=listOf("Тип" to "Улучшение")),
- Entry("Force Staff","Предметы","Активный · Utility","Перемещает выбранного героя вперёд.",details=listOf("Тип" to "Активный")),
- Entry("Observer Ward","Предметы","Расходуемый · Обзор","Предоставляет обзор выбранной области карты.",details=listOf("Тип" to "Расходуемый")),
- Entry("Sentry Ward","Предметы","Расходуемый · Обнаружение","Помогает обнаруживать невидимых существ и вражеские варды.",details=listOf("Тип" to "Расходуемый")),
- Entry("Blink Dagger","Нейтральные предметы","Активный","Категория предметов для нейтрального слота; проверяйте актуальный тир и патч.",details=listOf("Примечание" to "Нейтральные предметы меняются между патчами"))
+ Entry("Blink Dagger","Предметы","Equipment","Позволяет мгновенно переместиться на короткое расстояние.",image="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/blink.png",details=listOf("Категория" to "Equipment","Назначение" to "Инициация и перемещение")),
+ Entry("Black King Bar","Предметы","Equipment","Даёт временную защиту от большинства эффектов контроля и магии.",image="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/black_king_bar.png",details=listOf("Категория" to "Equipment","Назначение" to "Защита")),
+ Entry("Aghanim's Scepter","Предметы","Equipment","Улучшает или изменяет способности многих героев.",image="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ultimate_scepter.png",details=listOf("Категория" to "Equipment")),
+ Entry("Aghanim's Shard","Предметы","Miscellaneous","Открывает дополнительное улучшение способности героя.",image="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aghanims_shard.png",details=listOf("Категория" to "Miscellaneous")),
+ Entry("Force Staff","Предметы","Equipment","Перемещает выбранного героя вперёд.",image="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/force_staff.png",details=listOf("Категория" to "Equipment")),
+ Entry("Observer Ward","Предметы","Consumables","Предоставляет обзор выбранной области карты.",image="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ward_observer.png",details=listOf("Категория" to "Consumables")),
+ Entry("Sentry Ward","Предметы","Consumables","Помогает обнаруживать невидимых существ и вражеские варды.",image="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ward_sentry.png",details=listOf("Категория" to "Consumables")),
+ Entry("Trusty Shovel","Нейтральные предметы","Neutral","Нейтральный предмет; состав и тиры могут меняться между патчами.",image="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/enchanted_quiver.png",details=listOf("Категория" to "Neutral items"))
 )
 
 private val cosmetics = listOf(
@@ -175,6 +175,7 @@ private fun DotaApp() {
  val tabs=listOf("Главная","Герои","Предметы","Нейтральные","Сборки","Гайды","Контрпики","Карта","Косметика","Патчи","Профиль","Избранное")
  var tab by remember { mutableStateOf("Главная") }
  var query by remember { mutableStateOf("") }
+ var itemCategory by remember { mutableStateOf("Все") }
  var selected by remember { mutableStateOf<Entry?>(null) }
  var favorites by remember { mutableStateOf(setOf<String>()) }
  var playerId by remember { mutableStateOf("") }
@@ -215,8 +216,17 @@ private fun DotaApp() {
       item { Text("Данные последнего патча и часть справочных описаний требуют проверки перед использованием в игре.",color=Muted,fontSize=11.sp) }
      }
     } else {
+     if(tab=="Предметы" || tab=="Нейтральные") {
+      val categories=if(tab=="Предметы") listOf("Все","Consumables","Attributes","Equipment","Miscellaneous","Secret Shop") else listOf("Все","Neutral")
+      Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=10.dp,vertical=5.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+       categories.forEach { category ->
+        FilterChip(selected=itemCategory==category,onClick={itemCategory=category},label={Text(category,fontSize=11.sp)})
+       }
+      }
+     }
      OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=8.dp),placeholder={Text("Поиск по разделу")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
-     val filtered=current.filter{it.name.contains(query,true)||it.subtitle.contains(query,true)||it.description.contains(query,true)}
+     val categoryFiltered=if(tab=="Предметы" || tab=="Нейтральные") current.filter{itemCategory=="Все" || it.subtitle==itemCategory} else current
+     val filtered=categoryFiltered.filter{it.name.contains(query,true)||it.subtitle.contains(query,true)||it.description.contains(query,true)}
      if(tab=="Герои") {
       LazyVerticalGrid(
        columns=GridCells.Fixed(4),
@@ -257,7 +267,7 @@ private fun DotaApp() {
     Row(Modifier.fillMaxWidth().background(Panel).horizontalScroll(rememberScrollState()).padding(vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
      tabs.forEach { name ->
       Text(name,color=if(tab==name)Accent else Muted,fontSize=11.sp,fontWeight=if(tab==name)FontWeight.Bold else FontWeight.Normal,
-       modifier=Modifier.clickable{tab=name;selected=null;query=""}.padding(horizontal=10.dp,vertical=12.dp))
+       modifier=Modifier.clickable{tab=name;selected=null;query="";itemCategory="Все"}.padding(horizontal=10.dp,vertical=12.dp))
      }
     }
    }
